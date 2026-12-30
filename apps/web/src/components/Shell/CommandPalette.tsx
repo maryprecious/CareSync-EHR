@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, User, FileText, Pill, Activity, Moon, Sun, CloudOff, PanelRight } from 'lucide-react';
+import { Search, User, FileText, Pill, Activity, Moon, Sun, CloudOff, PanelRight, X } from 'lucide-react';
 import { getRoleCapabilities, type PatientSummary, type UserRole } from '@caresync/shared';
 type NavSection =
   | 'summary'
@@ -151,9 +151,14 @@ export function CommandPalette({
             placeholder="Find patient by name or MRN, or run a clinical action..."
             className="w-full bg-transparent text-sm text-white placeholder:text-white/60 focus:outline-none"
           />
-          <kbd className="font-mono text-[10px] bg-white/15 border border-white/20 rounded px-1.5 py-0.5 text-white/80">
-            ESC
-          </kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close search"
+            className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/15 transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         <div className="max-h-80 overflow-y-auto divide-y divide-line">
