@@ -34,6 +34,16 @@ export const LoginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
 
+export const RegisterSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(160),
+  password: z.string().min(6).max(128),
+  role: UserRoleSchema.default('PHYSICIAN'),
+  title: z.string().trim().max(120).optional(),
+  facilityId: z.string().min(1).max(120).optional(),
+});
+export type RegisterInput = z.infer<typeof RegisterSchema>;
+
 export interface AuthUser {
   id: string;
   email: string;

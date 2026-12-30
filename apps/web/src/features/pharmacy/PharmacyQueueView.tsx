@@ -478,7 +478,7 @@ export function PharmacyQueueView({
                   </div>
 
                   <div className="text-[11px] text-ink-muted">
-                    Dispensing site: Harborview District Pharmacy · Rx {selected.rxNumber} · Synthetic dataset
+                    Dispensing site: Harborview District Pharmacy · Rx {selected.rxNumber}
                   </div>
                 </div>
               )}

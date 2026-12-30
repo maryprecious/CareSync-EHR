@@ -345,5 +345,43 @@ describe('Auth & RBAC', () => {
       ).status,
     ).toBe(403);
   });
+
+  it('registers a custom user, allows login, rejects duplicates, and hides registered users from demo-accounts', async () => {
+    const email = `custom-${Date.now()}@hospital.test`;
+    const password = 'MyOwnPassword123!';
+
+    const reg = await request(app).post('/api/auth/register').send({
+      fullName: 'Jordan Mensah',
+      email,
+      password,
+      role: 'NURSE',
+      facilityId: 'fac-westside',
+    });
+    expect(reg.status).toBe(201);
+    expect(reg.body.token).toBeTruthy();
+    expect(reg.body.user.email).toBe(email);
+    expect(reg.body.user.role).toBe('NURSE');
+    expect(reg.body.user.facilityId).toBe('fac-westside');
+
+    const login = await request(app).post('/api/auth/login').send({ email, password });
+    expect(login.status).toBe(200);
+    expect(login.body.user.fullName).toBe('Jordan Mensah');
+
+    const dup = await request(app).post('/api/auth/register').send({
+      fullName: 'Duplicate User',
+      email,
+      password,
+      role: 'PHYSICIAN',
+    });
+    expect(dup.status).toBe(409);
+
+    const demoList = await request(app).get('/api/auth/demo-accounts');
+    expect(demoList.status).toBe(200);
+    expect(
+      demoList.body.accounts.some((acc: { email: string }) => acc.email === email),
+    ).toBe(false);
+
+    await prisma.user.delete({ where: { email } }).catch(() => {});
+  });
 });
 

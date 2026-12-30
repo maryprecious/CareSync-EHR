@@ -26,6 +26,7 @@ import type {
   PharmacologyReport,
   PrescriptionRecord,
   ReferralRecord,
+  RegisterInput,
   SafetyAlert,
   SoapDraftResult,
   StaffProfileRecord,
@@ -106,6 +107,14 @@ export const apiClient = {
     return http<{ token: string; user: AuthUser }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+    });
+  },
+
+  async register(input: RegisterInput): Promise<{ token: string; user: AuthUser }> {
+    if (IS_DEMO_MODE) return demoEngine.register(input);
+    return http<{ token: string; user: AuthUser }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(input),
     });
   },
 

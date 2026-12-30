@@ -356,7 +356,7 @@ export function PatientCensusView({
 
         <div className="px-5 py-3 border-t border-line flex items-center justify-between text-xs text-ink-muted">
           <span>Showing {filtered.length} of {patients.length} patients</span>
-          <span className="font-mono">Synthetic roster</span>
+          <span className="font-mono">Active roster</span>
         </div>
       </section>
     </div>

@@ -32,6 +32,7 @@ import {
   type PrescriptionRecord,
   type RealtimeEventPayload,
   type ReferralRecord,
+  type RegisterInput,
   type StaffProfileRecord,
   type SyncConflictRecord,
   type SyncMutation,
@@ -42,6 +43,7 @@ import {
   type UpdateMessageStatusInput,
   type UpdateReferralInput,
   type UpdateStaffProfileInput,
+  type UserRole,
   type VerifyPrescriptionInput,
   type VitalSignRecord,
 } from '@caresync/shared';
@@ -54,9 +56,21 @@ export interface QueueOrderItem extends PrescriptionRecord {
   patientAllergies?: AllergyRecord[];
 }
 
+export interface RegisteredDemoUser {
+  id: string;
+  email: string;
+  password: string;
+  fullName: string;
+  title: string;
+  role: UserRole;
+  facilityId: string;
+  facilityName: string;
+}
+
 interface DemoSnapshot {
   facilities: FacilityRecord[];
   accounts: DemoAccountSummary[];
+  registeredUsers?: RegisteredDemoUser[];
   patients: PatientDetail[];
   conflicts: SyncConflictRecord[];
   auditLogs: AuditLogRecord[];
@@ -404,7 +418,7 @@ function createInitialSnapshot(): DemoSnapshot {
     { id: 'aud-3', actorId: 'usr-pharmacist', actorName: 'Elena Vasquez', actorRole: 'PHARMACIST', facilityId: 'fac-harbor', action: 'RX_VERIFIED', entityType: 'PRESCRIPTION', entityId: 'rx-5', summary: 'Verified Ferrous Sulfate 325 mg order for Nair, Priya.', createdAt: daysAgo(0, -5) },
   ];
 
-  // Attach synthetic immunizations to seeded patients
+  // Attach sample immunizations to seeded patients
   patients[0].immunizations = [
     { id: 'imm-1', patientId: 'pat-mensah', vaccineName: 'Influenza (Seasonal 2026)', cvxCode: '150', doseLabel: '0.5 mL IM', status: 'ADMINISTERED', administeredDate: '2026-10-12', dueDate: null, lotNumber: 'FL26-884A', administeredBy: 'Hannah Lindqvist, RN', facilityId: 'fac-central', createdAt: daysAgo(70) },
     { id: 'imm-2', patientId: 'pat-mensah', vaccineName: 'Pneumococcal Conjugate (PCV20)', cvxCode: '216', doseLabel: 'Single Dose', status: 'DUE', administeredDate: null, dueDate: '2027-01-30', lotNumber: null, administeredBy: null, facilityId: 'fac-central', createdAt: daysAgo(10) },
@@ -446,6 +460,7 @@ function createInitialSnapshot(): DemoSnapshot {
   return {
     facilities,
     accounts,
+    registeredUsers: [],
     patients,
     conflicts,
     auditLogs,
@@ -525,7 +540,22 @@ export const demoEngine = {
 
   async login(email: string, password: string): Promise<{ token: string; user: AuthUser }> {
     const snap = await loadSnapshot();
-    const found = snap.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+    const normalized = email.trim().toLowerCase();
+    const registered = (snap.registeredUsers ?? []).find((u) => u.email.toLowerCase() === normalized);
+    if (registered) {
+      if (registered.password !== password) throw new Error('Invalid email or password.');
+      const user: AuthUser = {
+        id: registered.id,
+        email: registered.email,
+        fullName: registered.fullName,
+        title: registered.title,
+        role: registered.role,
+        facilityId: registered.facilityId,
+        facilityName: registered.facilityName,
+      };
+      return { token: `demo-token-${user.id}`, user };
+    }
+    const found = snap.accounts.find((a) => a.email.toLowerCase() === normalized);
     if (!found || password !== DEMO_PW) throw new Error('Invalid email or password.');
     const fac = snap.facilities.find((f) => f.name === found.facilityName) ?? snap.facilities[0];
     const user: AuthUser = {
@@ -537,6 +567,55 @@ export const demoEngine = {
       facilityId: fac.id,
       facilityName: fac.name,
     };
+    return { token: `demo-token-${user.id}`, user };
+  },
+
+  async register(input: RegisterInput): Promise<{ token: string; user: AuthUser }> {
+    const fullName = input.fullName.trim();
+    const normalized = input.email.trim().toLowerCase();
+    if (fullName.length < 2) throw new Error('Please enter your full name.');
+    if (!normalized.includes('@')) throw new Error('Please enter a valid email address.');
+    if (input.password.length < 6) throw new Error('Password must be at least 6 characters.');
+
+    const snap = await loadSnapshot();
+    const existingRegistered = (snap.registeredUsers ?? []).some((u) => u.email.toLowerCase() === normalized);
+    const existingDemo = snap.accounts.some((a) => a.email.toLowerCase() === normalized);
+    if (existingRegistered || existingDemo) {
+      throw new Error('An account with this email already exists.');
+    }
+
+    const fac = snap.facilities.find((f) => f.id === input.facilityId) ?? snap.facilities[0];
+    const roleTitles: Record<UserRole, string> = {
+      PHYSICIAN: 'Attending Physician',
+      PHARMACIST: 'Clinical Pharmacist',
+      NURSE: 'Registered Nurse, RN',
+      MEDICAL_VA: 'Medical Virtual Assistant',
+      ADMIN: 'Operations Administrator',
+    };
+    const role = input.role ?? 'PHYSICIAN';
+    const newUser: RegisteredDemoUser = {
+      id: `usr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      email: normalized,
+      password: input.password,
+      fullName,
+      title: input.title?.trim() || roleTitles[role],
+      role,
+      facilityId: fac.id,
+      facilityName: fac.name,
+    };
+
+    snap.registeredUsers = [...(snap.registeredUsers ?? []), newUser];
+    const user: AuthUser = {
+      id: newUser.id,
+      email: newUser.email,
+      fullName: newUser.fullName,
+      title: newUser.title,
+      role: newUser.role,
+      facilityId: newUser.facilityId,
+      facilityName: newUser.facilityName,
+    };
+    pushAudit(snap, user, 'SESSION_REGISTER', 'USER', user.id, `${user.fullName} registered an account (${user.role}).`);
+    await saveSnapshot(snap);
     return { token: `demo-token-${user.id}`, user };
   },
 
