@@ -1,0 +1,37 @@
+export const openApiSpec = {
+  openapi: '3.1.0',
+  info: {
+    title: 'CareSync EHR REST API',
+    version: '1.0.0',
+    description:
+      'Enterprise Electronic Health Record API supporting structured patient charts, hospital-to-pharmacy verification workflows, multi-site offline sync with field-level conflict resolution, and clinical decision support.',
+  },
+  servers: [{ url: 'http://localhost:4000' }],
+  paths: {
+    '/api/health': { get: { summary: 'Service health check', responses: { '200': { description: 'Healthy' } } } },
+    '/api/auth/login': { post: { summary: 'Sign in clinician session', responses: { '200': { description: 'Token + user profile' } } } },
+    '/api/auth/me': { get: { summary: 'Current session profile', responses: { '200': { description: 'Authenticated user' } } } },
+    '/api/patients': { get: { summary: 'List/search patients', responses: { '200': { description: 'Patient summaries' } } } },
+    '/api/patients/{id}': { get: { summary: 'Get 4-zone patient chart', responses: { '200': { description: 'Full patient record' } } } },
+    '/api/patients/{id}/vitals': { post: { summary: 'Record patient vitals', responses: { '201': { description: 'Vital sign saved' } } } },
+    '/api/patients/{id}/labs': { post: { summary: 'Record lab result with H/L/N auto-flag', responses: { '201': { description: 'Lab saved' } } } },
+    '/api/patients/{id}/allergies': { post: { summary: 'Document patient allergy', responses: { '201': { description: 'Allergy saved' } } } },
+    '/api/patients/{id}/encounters': { post: { summary: 'Create or sign SOAP encounter', responses: { '201': { description: 'Encounter saved' } } } },
+    '/api/prescriptions/safety-check': { post: { summary: 'Run allergy & drug-drug interaction check', responses: { '200': { description: 'Safety alerts list' } } } },
+    '/api/prescriptions': { post: { summary: 'Create e-prescription and route to pharmacy queue', responses: { '201': { description: 'Prescription created' } } } },
+    '/api/pharmacy/queue': { get: { summary: 'Filterable pharmacy verification queue', responses: { '200': { description: 'Queue orders' } } } },
+    '/api/pharmacy/orders/{id}/verify': { patch: { summary: 'Verify, substitute generic, hold, or dispense Rx', responses: { '200': { description: 'Updated order' } } } },
+    '/api/sync/status': { get: { summary: 'Multi-facility sync status and open conflicts', responses: { '200': { description: 'Sync status' } } } },
+    '/api/sync/pull': { get: { summary: 'Pull versioned clinical snapshot', responses: { '200': { description: 'Snapshot payload' } } } },
+    '/api/sync/push': { post: { summary: 'Push offline mutation batch with conflict detection', responses: { '200': { description: 'Per-mutation sync results' } } } },
+    '/api/sync/conflicts': { get: { summary: 'List sync conflicts', responses: { '200': { description: 'Conflict records' } } } },
+    '/api/sync/conflicts/{id}/resolve': { post: { summary: 'Resolve sync conflict field-by-field', responses: { '200': { description: 'Resolved conflict' } } } },
+    '/api/assistant/patients/{id}/brief': { get: { summary: 'Structured chart brief', responses: { '200': { description: 'Chart brief' } } } },
+    '/api/assistant/patients/{id}/soap-draft': { post: { summary: 'Draft SOAP encounter for clinician sign-off', responses: { '200': { description: 'SOAP draft' } } } },
+    '/api/assistant/patients/{id}/pharmacology': { get: { summary: 'Pharmacology review & generic savings', responses: { '200': { description: 'Pharmacology report' } } } },
+    '/api/assistant/patients/{id}/follow-up': { get: { summary: 'Patient pre-visit & medication follow-up', responses: { '200': { description: 'Follow-up summary' } } } },
+    '/api/audit': { get: { summary: 'Paginated clinical audit trail', responses: { '200': { description: 'Audit logs' } } } },
+    '/api/events/stream': { get: { summary: 'Server-Sent Events live clinical stream', responses: { '200': { description: 'SSE stream' } } } },
+  },
+};
+

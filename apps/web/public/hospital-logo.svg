@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="caresync-shield-grad" x1="5" y1="2.5" x2="27" y2="29.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B1226" />
+      <stop offset="100%" stop-color="#881D3A" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M16 2.5L27 6.2V14.8C27 21.8 22.3 27.3 16 29.5C9.7 27.3 5 21.8 5 14.8V6.2L16 2.5Z"
+    fill="url(#caresync-shield-grad)"
+  />
+  <path
+    d="M16 4.7L24.9 7.7V14.7C24.9 20.5 21.1 25.1 16 27.1C10.9 25.1 7.1 20.5 7.1 14.7V7.7L16 4.7Z"
+    stroke="#FFFFFF"
+    stroke-opacity="0.22"
+    stroke-width="1"
+  />
+  <rect x="13.8" y="9.5" width="4.4" height="11.6" rx="1.2" fill="#FFFFFF" />
+  <rect x="10.2" y="13.1" width="11.6" height="4.4" rx="1.2" fill="#FFFFFF" />
+</svg>

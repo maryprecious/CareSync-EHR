@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-demo/
+coverage/
+.env
+.env.local
+*.log
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+apps/api/prisma/dev.db*
+apps/api/prisma/test.db*
+.DS_Store
+Thumbs.db
+

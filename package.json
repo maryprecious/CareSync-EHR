@@ -1,0 +1,29 @@
+{
+  "name": "caresync-ehr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise Electronic Health Record system with pharmacy workflows, offline-first sync, and clinical assistant.",
+  "license": "Apache-2.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace=@caresync/shared run build",
+    "build:api": "npm --workspace=@caresync/api run build",
+    "build:web": "npm --workspace=@caresync/web run build",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "build:demo": "npm run build:shared && npm --workspace=@caresync/web run build:demo",
+    "db:setup": "npm run build:shared && npm --workspace=@caresync/api run db:setup",
+    "dev:api": "npm --workspace=@caresync/api run dev",
+    "dev:web": "npm --workspace=@caresync/web run dev",
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev:api\" \"npm run dev:web\"",
+    "typecheck": "npm run build:shared && npm --workspace=@caresync/api run typecheck && npm --workspace=@caresync/web run typecheck",
+    "test": "npm --workspace=@caresync/api run test && npm --workspace=@caresync/web run test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}
+

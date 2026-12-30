@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Facility {
+  id           String   @id
+  code         String   @unique
+  name         String
+  city         String
+  type         String
+  syncStatus   String   @default("ONLINE")
+  lastSyncedAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  users            User[]
+  patients         Patient[]
+  prescriptions    Prescription[]
+  conflicts        SyncConflict[]
+  diagnosticOrders DiagnosticOrder[]
+  referrals        Referral[]
+  invoices         BillingInvoice[]
+  staffProfiles    StaffProfile[]
+  messages         PatientMessage[]
+}
+
+model User {
+  id           String   @id
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  title        String
+  role         String
+  facilityId   String
+  facility     Facility @relation(fields: [facilityId], references: [id])
+  createdAt    DateTime @default(now())
+}
+
+model Patient {
+  id                String   @id
+  mrn               String   @unique
+  firstName         String
+  lastName          String
+  sex               String
+  dob               String
+  phone             String
+  address           String
+  emergencyContact  String
+  bloodType         String
+  primaryDiagnosis  String
+  problemsJson      String
+  primaryFacilityId String
+  primaryFacility   Facility @relation(fields: [primaryFacilityId], references: [id])
+  version           Int      @default(1)
+  updatedAt         DateTime @updatedAt
+  createdAt         DateTime @default(now())
+
+  allergies        Allergy[]
+  vitals           VitalSign[]
+  labs             LabResult[]
+  encounters       Encounter[]
+  prescriptions    Prescription[]
+  diagnosticOrders DiagnosticOrder[]
+  referrals        Referral[]
+  invoices         BillingInvoice[]
+  messages         PatientMessage[]
+  immunizations    Immunization[]
+}
+
+model Allergy {
+  id             String   @id
+  patientId      String
+  patient        Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  substance      String
+  substanceClass String
+  severity       String
+  reaction       String
+  recordedAt     DateTime @default(now())
+  facilityId     String
+  version        Int      @default(1)
+  updatedAt      DateTime @updatedAt
+}
+
+model VitalSign {
+  id              String   @id
+  patientId       String
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  systolicBp      Int
+  diastolicBp     Int
+  heartRate       Int
+  respiratoryRate Int
+  temperatureC    Float
+  spo2            Int
+  weightKg        Float
+  recordedAt      DateTime @default(now())
+  recordedBy      String
+  facilityId      String
+  version         Int      @default(1)
+  updatedAt       DateTime @updatedAt
+}
+
+model LabResult {
+  id          String   @id
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  testCode    String
+  testName    String
+  category    String
+  value       Float
+  unit        String
+  refLow      Float
+  refHigh     Float
+  flag        String
+  collectedAt DateTime @default(now())
+  facilityId  String
+  version     Int      @default(1)
+  updatedAt   DateTime @updatedAt
+}
+
+model Encounter {
+  id                String    @id
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounterType     String
+  chiefComplaint    String
+  subjective        String
+  objective         String
+  assessment        String
+  plan              String
+  icd10CodesJson    String
+  status            String
+  authorId          String
+  authorName        String
+  aiDraftUsed       Boolean   @default(false)
+  clinicianAttested Boolean   @default(false)
+  signedAt          DateTime?
+  facilityId        String
+  version           Int       @default(1)
+  updatedAt         DateTime  @updatedAt
+  createdAt         DateTime  @default(now())
+}
+
+model Prescription {
+  id                   String    @id
+  rxNumber             String    @unique
+  patientId            String
+  patient              Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  prescriberId         String
+  prescriberName       String
+  drugCode             String
+  drugName             String
+  genericName          String
+  substitutedDrug      String?
+  dosage               String
+  route                String
+  frequency            String
+  durationDays         Int
+  quantity             Int
+  refills              Int       @default(0)
+  instructions         String    @default("")
+  status               String
+  alertsJson           String    @default("[]")
+  overrideReason       String?
+  pharmacistNote       String?
+  verifiedByName       String?
+  verifiedAt           DateTime?
+  dispensedAt          DateTime?
+  counsellingConfirmed Boolean   @default(false)
+  facilityId           String
+  facility             Facility  @relation(fields: [facilityId], references: [id])
+  version              Int       @default(1)
+  updatedAt            DateTime  @updatedAt
+  createdAt            DateTime  @default(now())
+}
+
+model SyncConflict {
+  id                    String    @id
+  entityType            String
+  entityId              String
+  entityLabel           String
+  patientName           String
+  patientMrn            String
+  facilityId            String
+  facility              Facility  @relation(fields: [facilityId], references: [id])
+  localVersion          Int
+  serverVersion         Int
+  localPayloadJson      String
+  serverPayloadJson     String
+  conflictingFieldsJson String
+  status                String    @default("OPEN")
+  resolutionSummary     String?
+  resolvedByName        String?
+  resolvedAt            DateTime?
+  createdAt             DateTime  @default(now())
+}
+
+model ProcessedMutation {
+  clientMutationId String   @id
+  status           String
+  responseJson     String
+  createdAt        DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id
+  actorId    String
+  actorName  String
+  actorRole  String
+  facilityId String
+  action     String
+  entityType String
+  entityId   String
+  summary    String
+  createdAt  DateTime @default(now())
+}
+
+model DiagnosticOrder {
+  id            String   @id
+  orderNumber   String   @unique
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  orderedById   String
+  orderedByName String
+  kind          String
+  orderCode     String
+  orderName     String
+  priority      String   @default("ROUTINE")
+  status        String   @default("ORDERED")
+  notes         String   @default("")
+  resultSummary String?
+  facilityId    String
+  facility      Facility @relation(fields: [facilityId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Referral {
+  id              String   @id
+  referralNumber  String   @unique
+  patientId       String
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  specialty       String
+  referredByName  String
+  referredToName  String
+  priority        String   @default("ROUTINE")
+  status          String   @default("PENDING")
+  reason          String
+  clinicalSummary String   @default("")
+  appointmentDate String?
+  facilityId      String
+  facility        Facility @relation(fields: [facilityId], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BillingInvoice {
+  id                 String    @id
+  invoiceNumber      String    @unique
+  patientId          String
+  patient            Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  serviceDescription String
+  cptCode            String
+  icd10Code          String
+  payerName          String
+  amount             Float
+  copay              Float     @default(0)
+  status             String    @default("INSURANCE_PENDING")
+  claimReference     String?
+  dueDate            String
+  paidAt             DateTime?
+  facilityId         String
+  facility           Facility  @relation(fields: [facilityId], references: [id])
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model StaffProfile {
+  id             String   @id
+  userId         String?
+  fullName       String
+  title          String
+  role           String
+  department     String
+  facilityId     String
+  facility       Facility @relation(fields: [facilityId], references: [id])
+  shiftHours     String
+  availability   String   @default("AVAILABLE")
+  activePatients Int      @default(0)
+  capacity       Int      @default(10)
+  email          String
+  phone          String
+  updatedAt      DateTime @updatedAt
+}
+
+model PatientMessage {
+  id            String    @id
+  patientId     String
+  patient       Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  category      String    @default("GENERAL")
+  subject       String
+  body          String
+  senderName    String
+  senderType    String    @default("PATIENT")
+  status        String    @default("OPEN")
+  replyBody     String?
+  repliedByName String?
+  repliedAt     DateTime?
+  facilityId    String
+  facility      Facility  @relation(fields: [facilityId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Immunization {
+  id               String   @id
+  patientId        String
+  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  vaccineName      String
+  cvxCode          String
+  doseLabel        String
+  status           String   @default("ADMINISTERED")
+  administeredDate String?
+  dueDate          String?
+  lotNumber        String?
+  administeredBy   String?
+  facilityId       String
+  createdAt        DateTime @default(now())
+}
+
